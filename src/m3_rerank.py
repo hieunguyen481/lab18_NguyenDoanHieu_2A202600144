@@ -24,8 +24,9 @@ class CrossEncoderReranker:
     def _load_model(self):
         if self._model is None:
             try:
+                import torch
                 from sentence_transformers import CrossEncoder
-                self._model = CrossEncoder(self.model_name)
+                self._model = CrossEncoder(self.model_name, model_kwargs={"torch_dtype": torch.float16})
             except ImportError:
                 self._model = None
         return self._model

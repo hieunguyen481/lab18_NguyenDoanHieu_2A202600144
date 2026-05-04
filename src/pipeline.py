@@ -30,7 +30,7 @@ def build_pipeline():
 
     # Step 2: Enrichment (M5)
     print("\n[2/4] Enriching chunks (M5)...")
-    enriched = enrich_chunks(all_chunks, methods=["contextual", "hyqa", "metadata"])
+    enriched = enrich_chunks(all_chunks, methods=["contextual"])
     if enriched:
         # Use enriched text for indexing
         all_chunks = [{"text": e.enriched_text, "metadata": e.auto_metadata} for e in enriched]
@@ -64,7 +64,7 @@ def run_query(query: str, search: HybridSearch, reranker: CrossEncoderReranker) 
         client = OpenAI()
         context_str = "\n\n".join(contexts)
         resp = client.chat.completions.create(model="gpt-4o-mini", messages=[
-            {"role": "system", "content": "Trả lời CHỈ dựa trên context. Nếu không có → nói 'Không tìm thấy thông tin.'"},
+            {"role": "system", "content": "Bạn là trợ lý AI chuyên nghiệp. Hãy trả lời câu hỏi một cách đầy đủ, chính xác dựa TRÊN các ngữ cảnh được cung cấp. Nếu không tìm thấy thông tin, hãy trả lời 'Tôi không tìm thấy thông tin'."},
             {"role": "user", "content": f"Context:\n{context_str}\n\nCâu hỏi: {query}"},
         ])
         answer = resp.choices[0].message.content
