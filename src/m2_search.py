@@ -89,37 +89,43 @@ class DenseSearch:
             collection_name=collection,
             vectors_config=VectorParams(size=EMBEDDING_DIM, distance=Distance.COSINE)
         )
-        texts = [c["text"] for c in chunks]
-        vectors = self._get_encoder().encode(texts, show_progress_bar=False)
-        
-        points = []
-        for i, (chunk, vector) in enumerate(zip(chunks, vectors)):
-            payload = {**chunk.get("metadata", {}), "text": chunk["text"]}
-            points.append(PointStruct(id=i, vector=vector.tolist(), payload=payload))
+        # Encode and upsert in batches to avoid OOM on low-RAM machines
+        BATCH = 16
+        encoder = self._get_encoder()
+        idx = 0
+        for start in range(0, len(chunks), BATCH):
+            batch_chunks = chunks[start:start + BATCH]
+            batch_texts = [c["text"] for c in batch_chunks]
+            batch_vectors = encoder.encode(batch_texts, show_progress_bar=False)
             
-        if points:
+            points = []
+            for chunk, vector in zip(batch_chunks, batch_vectors):
+                payload = {**chunk.get("metadata", {}), "text": chunk["text"]}
+                points.append(PointStruct(id=idx, vector=vector.tolist(), payload=payload))
+                idx += 1
             self.client.upsert(collection_name=collection, points=points)
 
     def search(self, query: str, top_k: int = DENSE_TOP_K, collection: str = COLLECTION_NAME) -> list[SearchResult]:
-        """Search using dense vectors."""
+        """Search using dense vectors (qdrant-client 1.17+ uses query_points)."""
         try:
             query_vector = self._get_encoder().encode(query).tolist()
-            hits = self.client.search(
+            response = self.client.query_points(
                 collection_name=collection,
-                query_vector=query_vector,
+                query=query_vector,
                 limit=top_k
             )
             
             results = []
-            for hit in hits:
+            for point in response.points:
                 results.append(SearchResult(
-                    text=hit.payload.get("text", ""),
-                    score=float(hit.score),
-                    metadata={k: v for k, v in hit.payload.items() if k != "text"},
+                    text=point.payload.get("text", ""),
+                    score=float(point.score),
+                    metadata={k: v for k, v in point.payload.items() if k != "text"},
                     method="dense"
                 ))
             return results
-        except Exception:
+        except Exception as e:
+            print(f"[DenseSearch] Search error: {e}")
             return []
 
 

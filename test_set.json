@@ -1,3 +1,18 @@
 [
-  {"question": "hihi cả nhà tự tạo testset bằng cơm nhé", "ground_truth": "Không kịp tạo luôn"}
+  {
+    "question": "Nghị định 13/2023 quy định về vấn đề gì?",
+    "ground_truth": "Nghị định 13/2023/NĐ-CP quy định về bảo vệ dữ liệu cá nhân, bao gồm các nguyên tắc xử lý dữ liệu, quyền của chủ thể dữ liệu, và trách nhiệm của các bên liên quan."
+  },
+  {
+    "question": "Chủ thể dữ liệu có những quyền gì theo Nghị định 13?",
+    "ground_truth": "Chủ thể dữ liệu có quyền được biết, quyền đồng ý, quyền truy cập, quyền rút lại sự đồng ý, quyền xóa dữ liệu, quyền hạn chế xử lý dữ liệu, quyền cung cấp dữ liệu, quyền phản đối xử lý dữ liệu, và quyền khiếu nại."
+  },
+  {
+    "question": "Dữ liệu cá nhân nhạy cảm gồm những loại nào?",
+    "ground_truth": "Dữ liệu cá nhân nhạy cảm gồm: quan điểm chính trị, tình trạng sức khỏe, nguồn gốc chủng tộc dân tộc, thông tin sinh trắc học, đời sống tình dục, dữ liệu tội phạm, thông tin khách hàng tín dụng, và dữ liệu vị trí."
+  },
+  {
+    "question": "Công ty DHA Surfaces có mã số thuế là bao nhiêu?",
+    "ground_truth": "Mã số thuế của Công ty Cổ phần DHA Surfaces là 0106769437."
+  }
 ]

@@ -9,7 +9,10 @@ Usage:
 
 import json
 import os
+import sys
 import time
+
+sys.stdout.reconfigure(encoding='utf-8')
 
 
 def main():

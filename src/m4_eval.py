@@ -1,6 +1,6 @@
 """Module 4: RAGAS Evaluation — 4 metrics + failure analysis."""
 
-import os, sys, json
+import os, sys, json, math
 from dataclasses import dataclass
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,28 +42,52 @@ def evaluate_ragas(questions: list[str], answers: list[str],
     })
     
     try:
-        result = evaluate(dataset, metrics=[faithfulness, answer_relevancy,
-                                               context_precision, context_recall])
+        from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+        
+        llm = ChatOpenAI(model="gpt-4o-mini")
+        embeddings = OpenAIEmbeddings()
+        
+        result = evaluate(
+            dataset, 
+            metrics=[faithfulness, answer_relevancy, context_precision, context_recall],
+            llm=llm, 
+            embeddings=embeddings
+        )
         df = result.to_pandas()
         
+        # RAGAS 0.4+ renames columns: question→user_input, answer→response, etc.
+        col_q  = "user_input"         if "user_input"         in df.columns else "question"
+        col_a  = "response"           if "response"           in df.columns else "answer"
+        col_c  = "retrieved_contexts" if "retrieved_contexts" in df.columns else "contexts"
+        col_gt = "reference"          if "reference"          in df.columns else "ground_truth"
+        
+        def safe(v):
+            return 0.0 if (v is None or (isinstance(v, float) and math.isnan(v))) else float(v)
+
         per_question = []
         for _, row in df.iterrows():
             per_question.append(EvalResult(
-                question=row["question"],
-                answer=row["answer"],
-                contexts=row["contexts"],
-                ground_truth=row["ground_truth"],
-                faithfulness=row.get("faithfulness", 0.0),
-                answer_relevancy=row.get("answer_relevancy", 0.0),
-                context_precision=row.get("context_precision", 0.0),
-                context_recall=row.get("context_recall", 0.0)
+                question=row.get(col_q, ""),
+                answer=row.get(col_a, ""),
+                contexts=row.get(col_c, []),
+                ground_truth=row.get(col_gt, ""),
+                faithfulness=safe(row.get("faithfulness", 0.0)),
+                answer_relevancy=safe(row.get("answer_relevancy", 0.0)),
+                context_precision=safe(row.get("context_precision", 0.0)),
+                context_recall=safe(row.get("context_recall", 0.0))
             ))
+        
+        def col_mean(name):
+            if name not in df.columns:
+                return 0.0
+            vals = df[name].dropna()
+            return float(vals.mean()) if len(vals) > 0 else 0.0
             
         return {
-            "faithfulness": float(result.get("faithfulness", 0.0)),
-            "answer_relevancy": float(result.get("answer_relevancy", 0.0)),
-            "context_precision": float(result.get("context_precision", 0.0)),
-            "context_recall": float(result.get("context_recall", 0.0)),
+            "faithfulness": col_mean("faithfulness"),
+            "answer_relevancy": col_mean("answer_relevancy"),
+            "context_precision": col_mean("context_precision"),
+            "context_recall": col_mean("context_recall"),
             "per_question": per_question
         }
     except Exception as e:
